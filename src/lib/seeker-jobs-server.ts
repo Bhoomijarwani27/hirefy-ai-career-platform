@@ -176,3 +176,95 @@ export async function listSeekerApplications(
     })),
   }));
 }
+
+export interface SeekerApplicationDetailDTO extends SeekerApplicationDTO {
+  salaryRange: string | null;
+  jobDescription: string;
+  rejectionReason: string | null;
+  stageHistory: {
+    id: string;
+    fromStatus: ApplicationStatusValue | null;
+    toStatus: ApplicationStatusValue;
+    note: string | null;
+    changedAt: string;
+  }[];
+}
+
+export async function getSeekerApplicationById(
+  userId: string,
+  applicationId: string
+): Promise<SeekerApplicationDetailDTO | null> {
+  const candidate = await getOrCreateCandidateProfile(userId);
+
+  const row = await prisma.jobApplication.findFirst({
+    where: {
+      id: applicationId,
+      candidateId: candidate.id,
+    },
+    include: {
+      job: {
+        include: {
+          company: {
+            select: {
+              companyName: true,
+              logoUrl: true,
+            },
+          },
+        },
+      },
+      interviewRounds: {
+        orderBy: [{ scheduledAt: "asc" }],
+      },
+      stageHistory: {
+        orderBy: [{ changedAt: "desc" }],
+      },
+    },
+  });
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    jobId: row.jobId,
+    jobTitle: row.job.title,
+    department: row.job.department,
+    companyName: row.job.company.companyName || "Company",
+    companyLogoUrl: row.job.company.logoUrl ?? null,
+    location: row.job.location,
+    employmentType:
+      EMPLOYMENT_TYPE_LABELS[row.job.employmentType as EmploymentTypeValue] ||
+      "Full-time",
+    workMode: WORK_MODE_LABELS[row.job.workMode as WorkModeValue] || "On-site",
+    status: row.status as ApplicationStatusValue,
+    appliedAt: row.appliedAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    coverLetter: row.coverLetter,
+    offerStatus: row.offerStatus,
+    salaryRange: row.job.salaryRange,
+    jobDescription: row.job.description,
+    rejectionReason: row.rejectionReason,
+    interviewRounds: row.interviewRounds.map((r) => ({
+      id: r.id,
+      applicationId: r.applicationId,
+      roundName: r.roundName,
+      scheduledAt: r.scheduledAt.toISOString(),
+      mode: r.mode as InterviewModeValue,
+      meetingLinkOrLocation: r.meetingLinkOrLocation,
+      interviewerName: r.interviewerName,
+      notes: r.notes,
+      feedback: r.feedback,
+      result: r.result as InterviewResultValue,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+    stageHistory: row.stageHistory.map((h) => ({
+      id: h.id,
+      fromStatus: (h.fromStatus as ApplicationStatusValue | null) ?? null,
+      toStatus: h.toStatus as ApplicationStatusValue,
+      note: h.note,
+      changedAt: h.changedAt.toISOString(),
+    })),
+  };
+}
