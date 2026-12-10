@@ -4,9 +4,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
 import { prisma } from "@/lib/prisma";
 import { ensureRoleProfile } from "@/lib/user-profile";
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 // --------------------------------------------------
 // Base URL and trusted origins
@@ -165,49 +164,82 @@ export const auth = betterAuth({
       expiresIn: 15 * 60,
 
       async sendVerificationOTP({ email, otp, type }) {
-        if (!process.env.RESEND_API_KEY) {
-          throw new Error("RESEND_API_KEY is missing in .env");
-        }
-
         const isReset = type === "forget-password";
 
         const subject = isReset
           ? "Reset your Hirefy AI password"
           : "Verify your Hirefy AI email address";
 
-        const { error } = await resend.emails.send({
-          from: "onboarding@resend.dev",
-          to: email,
-          subject,
+        const html = `
+          <div
+            style="
+              font-family: Arial, sans-serif;
+              max-width: 480px;
+              margin: 0 auto;
+              padding: 24px;
+            "
+          >
+            <h2>
+              ${isReset ? "Reset Password" : "Email Verification"}
+            </h2>
 
-          html: `
-            <div
+            <p>Your verification code:</p>
+
+            <p
               style="
-                font-family: Arial, sans-serif;
-                max-width: 480px;
-                margin: 0 auto;
-                padding: 24px;
+                font-size: 32px;
+                font-weight: bold;
+                letter-spacing: 6px;
               "
             >
-              <h2>
-                ${isReset ? "Reset Password" : "Email Verification"}
-              </h2>
+              ${otp}
+            </p>
 
-              <p>Your verification code:</p>
+            <p>Expires in 15 minutes.</p>
+          </div>
+        `;
 
-              <p
-                style="
-                  font-size: 32px;
-                  font-weight: bold;
-                  letter-spacing: 6px;
-                "
-              >
-                ${otp}
-              </p>
+        const gmailUser = process.env.GMAIL_USER?.trim();
+        const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
 
-              <p>Expires in 15 minutes.</p>
-            </div>
-          `,
+        if (gmailUser && gmailPass) {
+          const transporter = nodemailer.createTransport({
+            service: "gmail",
+            auth: {
+              user: gmailUser,
+              pass: gmailPass,
+            },
+          });
+
+          try {
+            await transporter.sendMail({
+              from: `"Hirefy AI" <${gmailUser}>`,
+              to: email,
+              subject,
+              html,
+            });
+            console.log(`[OTP] Sent ${type} email via Gmail to ${email}`);
+            return;
+          } catch (mailError) {
+            console.error("[OTP] Gmail SMTP failed:", mailError);
+            throw mailError;
+          }
+        }
+
+        const resendApiKey = process.env.RESEND_API_KEY?.trim();
+        if (!resendApiKey) {
+          throw new Error(
+            "Missing email configuration: set GMAIL_USER + GMAIL_APP_PASSWORD or RESEND_API_KEY in .env"
+          );
+        }
+
+        const resend = new Resend(resendApiKey);
+        const { error } = await resend.emails.send({
+          from:
+            process.env.RESEND_FROM_EMAIL?.trim() || "onboarding@resend.dev",
+          to: email,
+          subject,
+          html,
         });
 
         if (error) {
