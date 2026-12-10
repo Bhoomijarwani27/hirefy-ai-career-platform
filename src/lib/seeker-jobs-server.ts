@@ -86,6 +86,7 @@ export async function listOpenJobsForSeeker(
 
     return {
       id: job.id,
+      companyId: job.companyId,
       title: job.title,
       department: job.department || "General",
       company: job.company.companyName || "Company",
@@ -177,7 +178,27 @@ export async function listSeekerApplications(
   }));
 }
 
+export interface SeekerCompanyInfoDTO {
+  id: string;
+  companyName: string;
+  logoUrl: string | null;
+  website: string | null;
+  industry: string | null;
+  companySize: string | null;
+  foundedYear: number | null;
+  officialEmail: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  about: string | null;
+  missionVision: string | null;
+  culture: string | null;
+  benefitsEnvironment: string | null;
+}
+
 export interface SeekerApplicationDetailDTO extends SeekerApplicationDTO {
+  companyId: string;
+  companyDetails: SeekerCompanyInfoDTO;
   salaryRange: string | null;
   jobDescription: string;
   rejectionReason: string | null;
@@ -206,8 +227,21 @@ export async function getSeekerApplicationById(
         include: {
           company: {
             select: {
+              id: true,
               companyName: true,
               logoUrl: true,
+              website: true,
+              industry: true,
+              companySize: true,
+              foundedYear: true,
+              officialEmail: true,
+              city: true,
+              state: true,
+              country: true,
+              about: true,
+              missionVision: true,
+              culture: true,
+              benefitsEnvironment: true,
             },
           },
         },
@@ -228,6 +262,24 @@ export async function getSeekerApplicationById(
   return {
     id: row.id,
     jobId: row.jobId,
+    companyId: row.job.company.id,
+    companyDetails: {
+      id: row.job.company.id,
+      companyName: row.job.company.companyName || "Company",
+      logoUrl: row.job.company.logoUrl ?? null,
+      website: row.job.company.website ?? null,
+      industry: row.job.company.industry ?? null,
+      companySize: row.job.company.companySize ?? null,
+      foundedYear: row.job.company.foundedYear ?? null,
+      officialEmail: row.job.company.officialEmail ?? null,
+      city: row.job.company.city ?? null,
+      state: row.job.company.state ?? null,
+      country: row.job.company.country ?? null,
+      about: row.job.company.about ?? null,
+      missionVision: row.job.company.missionVision ?? null,
+      culture: row.job.company.culture ?? null,
+      benefitsEnvironment: row.job.company.benefitsEnvironment ?? null,
+    },
     jobTitle: row.job.title,
     department: row.job.department,
     companyName: row.job.company.companyName || "Company",

@@ -873,9 +873,12 @@ export function JobDiscovery({
                                 {job.title}
                               </button>
                               <p className="mt-0.5 text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
-                                <span className="font-medium text-foreground/80">
+                                <Link
+                                  href={`/seeker/companies/${job.companyId}`}
+                                  className="font-medium text-violet-600 hover:underline dark:text-violet-400"
+                                >
                                   {job.company}
-                                </span>
+                                </Link>
                                 <span>·</span>
                                 <span className="inline-flex items-center gap-1">
                                   <MapPin className="size-3 text-muted-foreground" />
@@ -1071,8 +1074,13 @@ export function JobDiscovery({
               <div>
                 <h2 className="text-xl font-bold">{inspectingJob.title}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {inspectingJob.company} • {inspectingJob.department} •{" "}
-                  {inspectingJob.location}
+                  <Link
+                    href={`/seeker/companies/${inspectingJob.companyId}`}
+                    className="font-medium text-violet-600 hover:underline dark:text-violet-400"
+                  >
+                    {inspectingJob.company}
+                  </Link>{" "}
+                  • {inspectingJob.department} • {inspectingJob.location}
                 </p>
               </div>
               <button

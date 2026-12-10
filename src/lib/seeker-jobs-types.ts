@@ -4,6 +4,7 @@ import type { InterviewRoundDTO } from "@/lib/tracking-types";
 
 export interface SeekerJobDTO {
   id: string;
+  companyId: string;
   title: string;
   department: string;
   company: string;

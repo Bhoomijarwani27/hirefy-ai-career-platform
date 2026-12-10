@@ -59,9 +59,16 @@ export default async function SeekerApplicationDetailPage({
             Back to Applications
           </Link>
 
-          <Button asChild variant="outline" size="sm">
-            <Link href="/seeker/jobs">Browse More Jobs</Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/seeker/companies/${application.companyId}`}>
+                View Company Details
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/seeker/jobs">Browse More Jobs</Link>
+            </Button>
+          </div>
         </div>
 
         <Card className="mt-5">
@@ -70,10 +77,13 @@ export default async function SeekerApplicationDetailPage({
               <div>
                 <CardTitle className="text-2xl">{application.jobTitle}</CardTitle>
                 <CardDescription className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-                  <span className="inline-flex items-center gap-1.5 text-foreground/90">
-                    <Building2 className="size-4 text-muted-foreground" />
+                  <Link
+                    href={`/seeker/companies/${application.companyId}`}
+                    className="inline-flex items-center gap-1.5 font-medium text-violet-700 hover:underline dark:text-violet-300"
+                  >
+                    <Building2 className="size-4" />
                     {application.companyName}
-                  </span>
+                  </Link>
                   {application.location && (
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="size-4 text-muted-foreground" />
@@ -288,6 +298,59 @@ export default async function SeekerApplicationDetailPage({
             </CardContent>
           </Card>
         )}
+
+        <Card className="mt-5">
+          <CardHeader className="border-b border-border pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Building2 className="size-4 text-violet-600 dark:text-violet-400" />
+                About {application.companyDetails.companyName}
+              </CardTitle>
+              <Link
+                href={`/seeker/companies/${application.companyId}`}
+                className="text-sm font-medium text-violet-700 hover:underline dark:text-violet-300"
+              >
+                Full Company Profile →
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3 pt-4">
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+              {application.companyDetails.industry && (
+                <span>Industry: {application.companyDetails.industry}</span>
+              )}
+              {application.companyDetails.companySize && (
+                <span>Size: {application.companyDetails.companySize}</span>
+              )}
+              {application.companyDetails.foundedYear && (
+                <span>Founded: {application.companyDetails.foundedYear}</span>
+              )}
+              {application.companyDetails.website && (
+                <a
+                  href={
+                    application.companyDetails.website.startsWith("http")
+                      ? application.companyDetails.website
+                      : `https://${application.companyDetails.website}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-violet-700 hover:underline dark:text-violet-300"
+                >
+                  {application.companyDetails.website}
+                </a>
+              )}
+            </div>
+            {application.companyDetails.about ? (
+              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                {application.companyDetails.about}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Click &ldquo;Full Company Profile&rdquo; to view all available company information and open roles.
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         <Card className="mt-5">
           <CardHeader className="border-b border-border pb-4">
