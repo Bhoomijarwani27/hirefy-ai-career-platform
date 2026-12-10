@@ -42,28 +42,43 @@ const onSubmit = async (data: z.infer<typeof loginSchema>) => {
   setLoading(true);
   setError("");
 
-  const res = await authClient.signIn.email({
-    email: data.email,
-    password: data.password,
-  });
+  try {
+    const res = await authClient.signIn.email({
+      email: data.email,
+      password: data.password,
+    });
 
-  if (res.error) {
-    if (res.error.message?.includes("verify your email")) {
-      // Auto-trigger OTP and redirect
-      await authClient.emailOtp.sendVerificationOtp({
-        email: data.email,
-        type: "email-verification",
-      });
-      router.push(`/auth/verify-email?email=${encodeURIComponent(data.email)}`);
+    if (res.error) {
+      const errorCode = (
+        (res.error as { code?: string }).code || ""
+      ).toUpperCase();
+      const errorMessage = res.error.message || "";
+
+      if (
+        errorCode === "EMAIL_NOT_VERIFIED" ||
+        /verify your email|email not verified/i.test(errorMessage)
+      ) {
+        // Auto-trigger OTP and redirect
+        await authClient.emailOtp.sendVerificationOtp({
+          email: data.email,
+          type: "email-verification",
+        });
+        router.push(`/auth/verify-email?email=${encodeURIComponent(data.email)}`);
+        return;
+      }
+      setError(errorMessage || "Invalid email or password");
+      setLoading(false);
       return;
     }
-    setError(res.error.message || "Invalid email or password");
-    setLoading(false);
-    return;
-  }
 
-  const user = res.data?.user as { role?: string } | undefined;
-  router.push(getDashboardPath(user?.role));
+    const user = res.data?.user as { role?: string } | undefined;
+    window.location.assign(getDashboardPath(user?.role));
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Sign-in failed. Please try again."
+    );
+    setLoading(false);
+  }
 };
 
   const [showPassword, setShowPassword] = useState(false);

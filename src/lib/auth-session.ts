@@ -22,7 +22,7 @@ export async function requireAuthUser() {
   const session = await getServerSession();
 
   if (!session?.user) {
-    redirect("/auth/login");
+    redirect("/auth/login?error=session_expired");
   }
 
   return session.user as AuthUser;

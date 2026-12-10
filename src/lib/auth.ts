@@ -15,15 +15,36 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const authBaseURL =
   process.env.BETTER_AUTH_URL?.trim() ||
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+  process.env.NEXT_PUBLIC_BASE_URL?.trim() ||
+  (process.env.VERCEL_URL?.trim()
+    ? `https://${process.env.VERCEL_URL.trim()}`
+    : undefined) ||
   "http://localhost:3000";
 
 const authOrigin = new URL(authBaseURL).origin;
 
-const trustedOrigins = [
-  authOrigin,
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-];
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      authOrigin,
+      process.env.NEXT_PUBLIC_APP_URL?.trim(),
+      process.env.NEXT_PUBLIC_BASE_URL?.trim(),
+      process.env.VERCEL_URL?.trim()
+        ? `https://${process.env.VERCEL_URL.trim()}`
+        : undefined,
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+    ]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => {
+        try {
+          return new URL(value).origin;
+        } catch {
+          return value;
+        }
+      })
+  )
+);
 
 // --------------------------------------------------
 // Environment helper
